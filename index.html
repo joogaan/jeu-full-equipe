@@ -1,0 +1,1789 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Full Équipe – Partie en ligne</title>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<meta name="claude:search" content="Jeu de cartes numérique très simple sur le management : à chaque manche un problème d'équipe apparaît avec une posture idéale (Leader, Coach, Pilote, Agile). Chaque joueur joue une carte solution, la meilleure remporte le problème. Un ou plusieurs joueurs sur le même écran, ou contre l'ordinateur. Interface colorée en français.">
+<style>
+*{box-sizing:border-box}
+:root{--navy:#1F2A44;--cream:#FFF9F0;--orange:#F08C2E;--red:#BC3A2A;--teal:#4A9D94;--yellow:#FBC224}
+body{margin:0;background:var(--cream);color:var(--navy);font-family:'Nunito Sans',Arial,sans-serif;font-size:16px}
+h1,h2,h3{font-family:'Nunito',Arial,sans-serif;margin:0}
+.bars{display:flex;height:8px}.bars i{flex:1}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 18px;flex-wrap:wrap}
+header h1{font-size:26px}.sub{color:#A8431A;font-weight:700;font-size:13px}
+button{font:inherit;cursor:pointer;border:0;border-radius:10px;padding:10px 16px;font-weight:700;background:var(--navy);color:var(--cream)}
+button:disabled{opacity:.35;cursor:not-allowed}button.alt{background:#E0E4EF;color:var(--navy)}button.ok{background:var(--teal)}button.go{background:var(--orange);color:var(--navy);font-size:18px}
+select{font:inherit;padding:6px 8px;border-radius:8px;border:2px solid #E0E4EF;background:#fff}
+.opts{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.opts label{font-size:14px}
+main{display:grid;grid-template-columns:1fr 310px;gap:14px;padding:0 18px 24px}
+@media(max-width:980px){main{grid-template-columns:1fr}}
+.panel{background:#fff;border-radius:16px;padding:12px 14px;box-shadow:0 1px 0 #EFE4D2;margin-bottom:10px}
+.how{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+@media(max-width:700px){.how{grid-template-columns:1fr 1fr}}
+.how div{background:#FFF1DE;border-radius:12px;padding:8px 10px;font-size:14px;line-height:1.3}
+.how b{display:block;font-family:'Nunito',Arial;font-size:15px}
+.prob{border-radius:16px;padding:14px 16px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.prob .fam{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.6px}
+.prob .kw{font-family:'Nunito',Arial;font-weight:800;font-size:28px;line-height:1.1}
+.prob .ds{font-size:16px;color:#1F2A44}
+.ideal{margin-left:auto;text-align:center;background:#fff;border-radius:14px;padding:8px 14px;min-width:150px}
+.ideal .sy{font-size:38px;line-height:1}.ideal b{display:block;font-family:'Nunito',Arial}
+.ideal small{display:block;font-size:12px;color:#445}
+.players{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}
+.pl{flex:1;min-width:140px;border-radius:14px;padding:8px 10px;background:#fff;border:3px solid transparent}
+.pl.turn{border-color:var(--orange)}.pl .n{font-weight:800;font-family:'Nunito',Arial}.pl small{display:block;color:#5a6580}
+.zone{border-radius:16px;padding:8px 10px;margin:10px 0}
+.zone.tab{background:#E8F3F1;border:3px solid var(--teal)}.zone.mh{background:#FFF1DE;border:3px solid var(--orange)}
+.zt{font-family:'Nunito',Arial;font-weight:800;font-size:18px;text-align:center}.zt small{display:block;font-family:'Nunito Sans',Arial;font-weight:400;font-size:13px;color:#445}
+.zone.tab .zt{color:#2F7A72}.zone.mh .zt{color:#B85A0C}
+.row{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin:8px 0;min-height:60px}
+.card{width:122px;height:168px;border-radius:14px;border:4px solid;position:relative;padding:5px 7px;display:flex;flex-direction:column;justify-content:space-between;background:#fff;user-select:none}
+.card .r{font-family:'Nunito',Arial;font-weight:800;font-size:20px;line-height:1}.card .s{font-size:22px;line-height:1}
+.card .k{text-align:center;font-family:'Nunito',Arial;font-weight:800;font-size:14px;line-height:1.1}
+.card .big{text-align:center;font-size:36px;line-height:1}
+.badge{text-align:center;font-size:12px;font-weight:800;border-radius:8px;padding:2px 4px;background:#fff;color:var(--navy)}
+.badge.good{background:var(--teal);color:#fff}.badge.low{background:#E0E4EF;color:#556}
+.hand{padding-top:14px}.hand .card{cursor:pointer}.hand .card.sel{outline:5px solid var(--yellow);transform:translateY(-10px)}
+.back{width:122px;height:168px;border-radius:14px;border:4px solid var(--navy);background:repeating-linear-gradient(45deg,#1F2A44,#1F2A44 8px,#2c3a5e 8px,#2c3a5e 16px);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;text-align:center;font-size:14px}
+.pc{display:flex;flex-direction:column;align-items:center;gap:4px;max-width:140px;text-align:center}
+.pc.win .card{box-shadow:0 0 0 6px var(--yellow)}.pc.lose{opacity:.7}
+.banner{background:var(--navy);color:var(--cream);border-radius:14px;padding:12px 16px;font-weight:700;font-size:17px;text-align:center;margin:8px 0;min-height:48px;display:flex;align-items:center;justify-content:center}
+.banner.you{background:var(--orange);color:var(--navy)}
+.actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:8px 0;min-height:44px}
+.coach{background:#E8F3F1;border-left:6px solid var(--teal);border-radius:12px;padding:10px 14px;margin:8px 0;font-size:15px;line-height:1.4}
+.res{background:#FDEFC0;border-radius:12px;padding:10px 12px;margin:8px 0}
+#log{height:240px;overflow:auto;font-size:14px;line-height:1.35}#log p{margin:0 0 4px}
+.leg div{display:flex;gap:8px;align-items:center;margin-bottom:6px;font-size:14px}.leg .sy{font-size:26px;width:30px;text-align:center}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="bars"><i style="background:var(--orange)"></i><i style="background:var(--red)"></i><i style="background:var(--teal)"></i><i style="background:var(--yellow)"></i></div>
+<header>
+  <div><h1>Full Équipe</h1><div class="sub">Version simple · le jeu des bonnes postures</div></div>
+  <div class="opts">
+    <label>Mode <select id="mode"><option value="classic">Classique (on pioche)</option><option value="team">Grande équipe (jusqu'à 13, 4 cartes toutes posées)</option></select></label>
+    <label>Joueurs humains <select id="nhum"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option><option>13</option></select></label>
+    <label>Ordinateur <select id="nbots"><option>0</option><option selected>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select></label>
+    <label>Cartes en main <select id="hsize"><option selected>3</option><option>4</option><option>5</option></select></label>
+    <label>Manches <select id="nrounds"><option>4</option><option selected>6</option><option>8</option></select></label>
+    <button id="start">Nouvelle partie</button><button class="alt" id="goOnline">🌐 Partie en ligne (QR code)</button>
+  </div>
+</header>
+<main id="localMain">
+<section>
+  <div class="panel" style="background:#E8F3F1;border-left:6px solid var(--teal)"><div style="font-size:17px;line-height:1.5"><b>🎯 Le but du jeu :</b> débattre ensemble. Chacun défend sa carte comme étant <b>la mieux adaptée à la problématique</b> ; on confronte les arguments jusqu'à ce que <b>l'équipe se mette d'accord collectivement</b>. Le jeu sert à créer du lien entre les personnes pour qu'elles deviennent <b>plus productives ensemble</b>. Les points ne servent qu'à lancer la discussion.</div></div>
+  <div class="panel"><h3 style="margin-bottom:6px">Comment jouer ? (4 règles)</h3>
+    <div class="how">
+      <div><b>① Un problème</b>Une carte problème apparaît, puis chacun devine la <strong>posture idéale</strong> pour le traiter.</div>
+      <div><b>② Votre carte</b><span id="rule2">Choisissez <strong>une</strong> carte solution de votre main et jouez-la. Vous piochez pour revenir à votre nombre de cartes.</span></div>
+      <div><b>③ Les points</b>Une fois les cartes révélées : bonne posture = le <strong>chiffre</strong> de la carte, autre posture = <strong>moitié</strong>.</div>
+      <div><b>④ La victoire</b>La meilleure carte gagne le problème. <strong>Le plus de problèmes gagnés</strong> remporte la partie.</div>
+    </div>
+  </div>
+  <div id="probBox"></div>
+  <div class="coach" id="coach"><b>Bienvenue !</b> Choisissez le nombre de joueurs, puis « Nouvelle partie ». Plusieurs humains : on se passe l'écran, chacun voit sa main à son tour.</div>
+  <div class="players" id="players"></div>
+  <div class="zone tab"><div class="zt">🟩 LE TAPIS · cartes jouées<small>Toutes les cartes sont révélées en même temps, une fois que tout le monde a choisi.</small></div><div class="row" id="table"></div></div>
+  <div class="banner" id="msg">Cliquez sur « Nouvelle partie ».</div>
+  <div class="actions" id="actions"></div>
+  <div class="zone mh"><div class="zt">🟧 VOTRE MAIN · cartes cachées<small id="handsub">Choisissez la carte qui vous semble la <b>mieux adaptée au problème</b>. Il n'y a pas de bonne réponse affichée : c'est votre avis qui compte.</small></div><div class="row hand" id="hand"></div></div>
+  <div id="results"></div>
+</section>
+<aside>
+  <div class="panel leg"><h3 style="margin-bottom:8px">Les 4 postures</h3>
+    <div><span class="sy" style="color:#BC3A2A">♠</span><span><b>Leader</b><br>décide, cadre, tranche</span></div>
+    <div><span class="sy" style="color:#2F7A72">♥</span><span><b>Coach</b><br>écoute, accompagne, fait grandir</span></div>
+    <div><span class="sy" style="color:#1F2A44">♣</span><span><b>Pilote</b><br>organise, planifie, mesure</span></div>
+    <div><span class="sy" style="color:#B85A0C">♦</span><span><b>Agile</b><br>s'adapte, teste, ajuste</span></div>
+    <div style="font-size:12px;display:block;margin-top:4px">Le chiffre d'une carte (2 à 10, V=11, D=12, R=13, As=14) mesure à quel point vous maîtrisez cet outil.</div>
+  </div>
+  <div class="panel"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3>Journal</h3><button class="alt" id="copylog" style="padding:6px 10px;font-size:13px">Copier le journal</button></div><div id="log"></div><textarea id="logtxt" readonly style="display:none;width:100%;height:140px;margin-top:8px;font-size:12px"></textarea><div id="copymsg" style="font-size:12px;margin-top:4px"></div></div>
+</aside>
+</main>
+<div id="onl" style="display:none"></div>
+<script>
+/* QRCode for JavaScript, Copyright (c) 2009 Kazuhiko Arase, MIT licence (via qrcode-terminal) */
+var __qr=(function(){var M={},C={};function R(n){n=n.replace("./","");if(C[n])return C[n];var m={exports:{}};C[n]=m.exports;M[n](m,m.exports,R);C[n]=m.exports;return m.exports}
+M["QRMode"]=function(module,exports,require){module.exports = {
+    MODE_NUMBER :       1 << 0,
+    MODE_ALPHA_NUM :    1 << 1,
+    MODE_8BIT_BYTE :    1 << 2,
+    MODE_KANJI :        1 << 3
+};
+
+};
+M["QRErrorCorrectLevel"]=function(module,exports,require){module.exports = {
+	L : 1,
+	M : 0,
+	Q : 3,
+	H : 2
+};
+
+
+};
+M["QRMaskPattern"]=function(module,exports,require){module.exports = {
+	PATTERN000 : 0,
+	PATTERN001 : 1,
+	PATTERN010 : 2,
+	PATTERN011 : 3,
+	PATTERN100 : 4,
+	PATTERN101 : 5,
+	PATTERN110 : 6,
+	PATTERN111 : 7
+};
+
+};
+M["QRMath"]=function(module,exports,require){var QRMath = {
+
+	glog : function(n) {
+	
+		if (n < 1) {
+			throw new Error("glog(" + n + ")");
+		}
+		
+		return QRMath.LOG_TABLE[n];
+	},
+	
+	gexp : function(n) {
+	
+		while (n < 0) {
+			n += 255;
+		}
+	
+		while (n >= 256) {
+			n -= 255;
+		}
+	
+		return QRMath.EXP_TABLE[n];
+	},
+	
+	EXP_TABLE : new Array(256),
+	
+	LOG_TABLE : new Array(256)
+
+};
+	
+for (var i = 0; i < 8; i++) {
+	QRMath.EXP_TABLE[i] = 1 << i;
+}
+for (var i = 8; i < 256; i++) {
+	QRMath.EXP_TABLE[i] = QRMath.EXP_TABLE[i - 4]
+		^ QRMath.EXP_TABLE[i - 5]
+		^ QRMath.EXP_TABLE[i - 6]
+		^ QRMath.EXP_TABLE[i - 8];
+}
+for (var i = 0; i < 255; i++) {
+	QRMath.LOG_TABLE[QRMath.EXP_TABLE[i] ] = i;
+}
+
+module.exports = QRMath;
+
+};
+M["QRPolynomial"]=function(module,exports,require){var QRMath = require('./QRMath');
+
+function QRPolynomial(num, shift) {
+	if (num.length === undefined) {
+		throw new Error(num.length + "/" + shift);
+	}
+
+	var offset = 0;
+
+	while (offset < num.length && num[offset] === 0) {
+		offset++;
+	}
+
+	this.num = new Array(num.length - offset + shift);
+	for (var i = 0; i < num.length - offset; i++) {
+		this.num[i] = num[i + offset];
+	}
+}
+
+QRPolynomial.prototype = {
+
+	get : function(index) {
+		return this.num[index];
+	},
+	
+	getLength : function() {
+		return this.num.length;
+	},
+	
+	multiply : function(e) {
+	
+		var num = new Array(this.getLength() + e.getLength() - 1);
+	
+		for (var i = 0; i < this.getLength(); i++) {
+			for (var j = 0; j < e.getLength(); j++) {
+				num[i + j] ^= QRMath.gexp(QRMath.glog(this.get(i) ) + QRMath.glog(e.get(j) ) );
+			}
+		}
+	
+		return new QRPolynomial(num, 0);
+	},
+	
+	mod : function(e) {
+	
+		if (this.getLength() - e.getLength() < 0) {
+			return this;
+		}
+	
+		var ratio = QRMath.glog(this.get(0) ) - QRMath.glog(e.get(0) );
+	
+		var num = new Array(this.getLength() );
+		
+		for (var i = 0; i < this.getLength(); i++) {
+			num[i] = this.get(i);
+		}
+		
+		for (var x = 0; x < e.getLength(); x++) {
+			num[x] ^= QRMath.gexp(QRMath.glog(e.get(x) ) + ratio);
+		}
+	
+		// recursive call
+		return new QRPolynomial(num, 0).mod(e);
+	}
+};
+
+module.exports = QRPolynomial;
+
+};
+M["QRRSBlock"]=function(module,exports,require){var QRErrorCorrectLevel = require('./QRErrorCorrectLevel');
+
+function QRRSBlock(totalCount, dataCount) {
+	this.totalCount = totalCount;
+	this.dataCount  = dataCount;
+}
+
+QRRSBlock.RS_BLOCK_TABLE = [
+
+	// L
+	// M
+	// Q
+	// H
+
+	// 1
+	[1, 26, 19],
+	[1, 26, 16],
+	[1, 26, 13],
+	[1, 26, 9],
+	
+	// 2
+	[1, 44, 34],
+	[1, 44, 28],
+	[1, 44, 22],
+	[1, 44, 16],
+
+	// 3
+	[1, 70, 55],
+	[1, 70, 44],
+	[2, 35, 17],
+	[2, 35, 13],
+
+	// 4		
+	[1, 100, 80],
+	[2, 50, 32],
+	[2, 50, 24],
+	[4, 25, 9],
+	
+	// 5
+	[1, 134, 108],
+	[2, 67, 43],
+	[2, 33, 15, 2, 34, 16],
+	[2, 33, 11, 2, 34, 12],
+	
+	// 6
+	[2, 86, 68],
+	[4, 43, 27],
+	[4, 43, 19],
+	[4, 43, 15],
+	
+	// 7		
+	[2, 98, 78],
+	[4, 49, 31],
+	[2, 32, 14, 4, 33, 15],
+	[4, 39, 13, 1, 40, 14],
+	
+	// 8
+	[2, 121, 97],
+	[2, 60, 38, 2, 61, 39],
+	[4, 40, 18, 2, 41, 19],
+	[4, 40, 14, 2, 41, 15],
+	
+	// 9
+	[2, 146, 116],
+	[3, 58, 36, 2, 59, 37],
+	[4, 36, 16, 4, 37, 17],
+	[4, 36, 12, 4, 37, 13],
+	
+	// 10		
+	[2, 86, 68, 2, 87, 69],
+	[4, 69, 43, 1, 70, 44],
+	[6, 43, 19, 2, 44, 20],
+	[6, 43, 15, 2, 44, 16],
+
+	// 11
+	[4, 101, 81],
+	[1, 80, 50, 4, 81, 51],
+	[4, 50, 22, 4, 51, 23],
+	[3, 36, 12, 8, 37, 13],
+
+	// 12
+	[2, 116, 92, 2, 117, 93],
+	[6, 58, 36, 2, 59, 37],
+	[4, 46, 20, 6, 47, 21],
+	[7, 42, 14, 4, 43, 15],
+
+	// 13
+	[4, 133, 107],
+	[8, 59, 37, 1, 60, 38],
+	[8, 44, 20, 4, 45, 21],
+	[12, 33, 11, 4, 34, 12],
+
+	// 14
+	[3, 145, 115, 1, 146, 116],
+	[4, 64, 40, 5, 65, 41],
+	[11, 36, 16, 5, 37, 17],
+	[11, 36, 12, 5, 37, 13],
+
+	// 15
+	[5, 109, 87, 1, 110, 88],
+	[5, 65, 41, 5, 66, 42],
+	[5, 54, 24, 7, 55, 25],
+	[11, 36, 12],
+
+	// 16
+	[5, 122, 98, 1, 123, 99],
+	[7, 73, 45, 3, 74, 46],
+	[15, 43, 19, 2, 44, 20],
+	[3, 45, 15, 13, 46, 16],
+
+	// 17
+	[1, 135, 107, 5, 136, 108],
+	[10, 74, 46, 1, 75, 47],
+	[1, 50, 22, 15, 51, 23],
+	[2, 42, 14, 17, 43, 15],
+
+	// 18
+	[5, 150, 120, 1, 151, 121],
+	[9, 69, 43, 4, 70, 44],
+	[17, 50, 22, 1, 51, 23],
+	[2, 42, 14, 19, 43, 15],
+
+	// 19
+	[3, 141, 113, 4, 142, 114],
+	[3, 70, 44, 11, 71, 45],
+	[17, 47, 21, 4, 48, 22],
+	[9, 39, 13, 16, 40, 14],
+
+	// 20
+	[3, 135, 107, 5, 136, 108],
+	[3, 67, 41, 13, 68, 42],
+	[15, 54, 24, 5, 55, 25],
+	[15, 43, 15, 10, 44, 16],
+
+	// 21
+	[4, 144, 116, 4, 145, 117],
+	[17, 68, 42],
+	[17, 50, 22, 6, 51, 23],
+	[19, 46, 16, 6, 47, 17],
+
+	// 22
+	[2, 139, 111, 7, 140, 112],
+	[17, 74, 46],
+	[7, 54, 24, 16, 55, 25],
+	[34, 37, 13],
+
+	// 23
+	[4, 151, 121, 5, 152, 122],
+	[4, 75, 47, 14, 76, 48],
+	[11, 54, 24, 14, 55, 25],
+	[16, 45, 15, 14, 46, 16],
+
+	// 24
+	[6, 147, 117, 4, 148, 118],
+	[6, 73, 45, 14, 74, 46],
+	[11, 54, 24, 16, 55, 25],
+	[30, 46, 16, 2, 47, 17],
+
+	// 25
+	[8, 132, 106, 4, 133, 107],
+	[8, 75, 47, 13, 76, 48],
+	[7, 54, 24, 22, 55, 25],
+	[22, 45, 15, 13, 46, 16],
+
+	// 26
+	[10, 142, 114, 2, 143, 115],
+	[19, 74, 46, 4, 75, 47],
+	[28, 50, 22, 6, 51, 23],
+	[33, 46, 16, 4, 47, 17],
+
+	// 27
+	[8, 152, 122, 4, 153, 123],
+	[22, 73, 45, 3, 74, 46],
+	[8, 53, 23, 26, 54, 24],
+	[12, 45, 15, 28, 46, 16],
+
+	// 28
+	[3, 147, 117, 10, 148, 118],
+	[3, 73, 45, 23, 74, 46],
+	[4, 54, 24, 31, 55, 25],
+	[11, 45, 15, 31, 46, 16],
+
+	// 29
+	[7, 146, 116, 7, 147, 117],
+	[21, 73, 45, 7, 74, 46],
+	[1, 53, 23, 37, 54, 24],
+	[19, 45, 15, 26, 46, 16],
+
+	// 30
+	[5, 145, 115, 10, 146, 116],
+	[19, 75, 47, 10, 76, 48],
+	[15, 54, 24, 25, 55, 25],
+	[23, 45, 15, 25, 46, 16],
+
+	// 31
+	[13, 145, 115, 3, 146, 116],
+	[2, 74, 46, 29, 75, 47],
+	[42, 54, 24, 1, 55, 25],
+	[23, 45, 15, 28, 46, 16],
+
+	// 32
+	[17, 145, 115],
+	[10, 74, 46, 23, 75, 47],
+	[10, 54, 24, 35, 55, 25],
+	[19, 45, 15, 35, 46, 16],
+
+	// 33
+	[17, 145, 115, 1, 146, 116],
+	[14, 74, 46, 21, 75, 47],
+	[29, 54, 24, 19, 55, 25],
+	[11, 45, 15, 46, 46, 16],
+
+	// 34
+	[13, 145, 115, 6, 146, 116],
+	[14, 74, 46, 23, 75, 47],
+	[44, 54, 24, 7, 55, 25],
+	[59, 46, 16, 1, 47, 17],
+
+	// 35
+	[12, 151, 121, 7, 152, 122],
+	[12, 75, 47, 26, 76, 48],
+	[39, 54, 24, 14, 55, 25],
+	[22, 45, 15, 41, 46, 16],
+
+	// 36
+	[6, 151, 121, 14, 152, 122],
+	[6, 75, 47, 34, 76, 48],
+	[46, 54, 24, 10, 55, 25],
+	[2, 45, 15, 64, 46, 16],
+
+	// 37
+	[17, 152, 122, 4, 153, 123],
+	[29, 74, 46, 14, 75, 47],
+	[49, 54, 24, 10, 55, 25],
+	[24, 45, 15, 46, 46, 16],
+
+	// 38
+	[4, 152, 122, 18, 153, 123],
+	[13, 74, 46, 32, 75, 47],
+	[48, 54, 24, 14, 55, 25],
+	[42, 45, 15, 32, 46, 16],
+
+	// 39
+	[20, 147, 117, 4, 148, 118],
+	[40, 75, 47, 7, 76, 48],
+	[43, 54, 24, 22, 55, 25],
+	[10, 45, 15, 67, 46, 16],
+
+	// 40
+	[19, 148, 118, 6, 149, 119],
+	[18, 75, 47, 31, 76, 48],
+	[34, 54, 24, 34, 55, 25],
+	[20, 45, 15, 61, 46, 16]
+];
+
+QRRSBlock.getRSBlocks = function(typeNumber, errorCorrectLevel) {
+	
+	var rsBlock = QRRSBlock.getRsBlockTable(typeNumber, errorCorrectLevel);
+	
+	if (rsBlock === undefined) {
+		throw new Error("bad rs block @ typeNumber:" + typeNumber + "/errorCorrectLevel:" + errorCorrectLevel);
+	}
+
+	var length = rsBlock.length / 3;
+	
+	var list = [];
+	
+	for (var i = 0; i < length; i++) {
+
+		var count = rsBlock[i * 3 + 0];
+		var totalCount = rsBlock[i * 3 + 1];
+		var dataCount  = rsBlock[i * 3 + 2];
+
+		for (var j = 0; j < count; j++) {
+			list.push(new QRRSBlock(totalCount, dataCount) );	
+		}
+	}
+	
+	return list;
+};
+
+QRRSBlock.getRsBlockTable = function(typeNumber, errorCorrectLevel) {
+
+	switch(errorCorrectLevel) {
+	case QRErrorCorrectLevel.L :
+		return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 0];
+	case QRErrorCorrectLevel.M :
+		return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 1];
+	case QRErrorCorrectLevel.Q :
+		return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 2];
+	case QRErrorCorrectLevel.H :
+		return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 3];
+	default :
+		return undefined;
+	}
+};
+
+module.exports = QRRSBlock;
+
+};
+M["QRBitBuffer"]=function(module,exports,require){function QRBitBuffer() {
+	this.buffer = [];
+	this.length = 0;
+}
+
+QRBitBuffer.prototype = {
+
+	get : function(index) {
+		var bufIndex = Math.floor(index / 8);
+		return ( (this.buffer[bufIndex] >>> (7 - index % 8) ) & 1) == 1;
+	},
+	
+	put : function(num, length) {
+		for (var i = 0; i < length; i++) {
+			this.putBit( ( (num >>> (length - i - 1) ) & 1) == 1);
+		}
+	},
+	
+	getLengthInBits : function() {
+		return this.length;
+	},
+	
+	putBit : function(bit) {
+	
+		var bufIndex = Math.floor(this.length / 8);
+		if (this.buffer.length <= bufIndex) {
+			this.buffer.push(0);
+		}
+	
+		if (bit) {
+			this.buffer[bufIndex] |= (0x80 >>> (this.length % 8) );
+		}
+	
+		this.length++;
+	}
+};
+
+module.exports = QRBitBuffer;
+
+};
+M["QR8bitByte"]=function(module,exports,require){var QRMode = require('./QRMode');
+
+function QR8bitByte(data) {
+	this.mode = QRMode.MODE_8BIT_BYTE;
+	this.data = data;
+}
+
+QR8bitByte.prototype = {
+
+	getLength : function() {
+		return this.data.length;
+	},
+	
+	write : function(buffer) {
+		for (var i = 0; i < this.data.length; i++) {
+			// not JIS ...
+			buffer.put(this.data.charCodeAt(i), 8);
+		}
+	}
+};
+
+module.exports = QR8bitByte;
+
+};
+M["QRUtil"]=function(module,exports,require){var QRMode = require('./QRMode');
+var QRPolynomial = require('./QRPolynomial');
+var QRMath = require('./QRMath');
+var QRMaskPattern = require('./QRMaskPattern');
+
+var QRUtil = {
+
+    PATTERN_POSITION_TABLE : [
+        [],
+        [6, 18],
+        [6, 22],
+        [6, 26],
+        [6, 30],
+        [6, 34],
+        [6, 22, 38],
+        [6, 24, 42],
+        [6, 26, 46],
+        [6, 28, 50],
+        [6, 30, 54],        
+        [6, 32, 58],
+        [6, 34, 62],
+        [6, 26, 46, 66],
+        [6, 26, 48, 70],
+        [6, 26, 50, 74],
+        [6, 30, 54, 78],
+        [6, 30, 56, 82],
+        [6, 30, 58, 86],
+        [6, 34, 62, 90],
+        [6, 28, 50, 72, 94],
+        [6, 26, 50, 74, 98],
+        [6, 30, 54, 78, 102],
+        [6, 28, 54, 80, 106],
+        [6, 32, 58, 84, 110],
+        [6, 30, 58, 86, 114],
+        [6, 34, 62, 90, 118],
+        [6, 26, 50, 74, 98, 122],
+        [6, 30, 54, 78, 102, 126],
+        [6, 26, 52, 78, 104, 130],
+        [6, 30, 56, 82, 108, 134],
+        [6, 34, 60, 86, 112, 138],
+        [6, 30, 58, 86, 114, 142],
+        [6, 34, 62, 90, 118, 146],
+        [6, 30, 54, 78, 102, 126, 150],
+        [6, 24, 50, 76, 102, 128, 154],
+        [6, 28, 54, 80, 106, 132, 158],
+        [6, 32, 58, 84, 110, 136, 162],
+        [6, 26, 54, 82, 110, 138, 166],
+        [6, 30, 58, 86, 114, 142, 170]
+    ],
+
+    G15 : (1 << 10) | (1 << 8) | (1 << 5) | (1 << 4) | (1 << 2) | (1 << 1) | (1 << 0),
+    G18 : (1 << 12) | (1 << 11) | (1 << 10) | (1 << 9) | (1 << 8) | (1 << 5) | (1 << 2) | (1 << 0),
+    G15_MASK : (1 << 14) | (1 << 12) | (1 << 10)    | (1 << 4) | (1 << 1),
+
+    getBCHTypeInfo : function(data) {
+        var d = data << 10;
+        while (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G15) >= 0) {
+            d ^= (QRUtil.G15 << (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G15) ) );    
+        }
+        return ( (data << 10) | d) ^ QRUtil.G15_MASK;
+    },
+
+    getBCHTypeNumber : function(data) {
+        var d = data << 12;
+        while (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G18) >= 0) {
+            d ^= (QRUtil.G18 << (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G18) ) );    
+        }
+        return (data << 12) | d;
+    },
+
+    getBCHDigit : function(data) {
+
+        var digit = 0;
+
+        while (data !== 0) {
+            digit++;
+            data >>>= 1;
+        }
+
+        return digit;
+    },
+
+    getPatternPosition : function(typeNumber) {
+        return QRUtil.PATTERN_POSITION_TABLE[typeNumber - 1];
+    },
+
+    getMask : function(maskPattern, i, j) {
+        
+        switch (maskPattern) {
+            
+        case QRMaskPattern.PATTERN000 : return (i + j) % 2 === 0;
+        case QRMaskPattern.PATTERN001 : return i % 2 === 0;
+        case QRMaskPattern.PATTERN010 : return j % 3 === 0;
+        case QRMaskPattern.PATTERN011 : return (i + j) % 3 === 0;
+        case QRMaskPattern.PATTERN100 : return (Math.floor(i / 2) + Math.floor(j / 3) ) % 2 === 0;
+        case QRMaskPattern.PATTERN101 : return (i * j) % 2 + (i * j) % 3 === 0;
+        case QRMaskPattern.PATTERN110 : return ( (i * j) % 2 + (i * j) % 3) % 2 === 0;
+        case QRMaskPattern.PATTERN111 : return ( (i * j) % 3 + (i + j) % 2) % 2 === 0;
+
+        default :
+            throw new Error("bad maskPattern:" + maskPattern);
+        }
+    },
+
+    getErrorCorrectPolynomial : function(errorCorrectLength) {
+
+        var a = new QRPolynomial([1], 0);
+
+        for (var i = 0; i < errorCorrectLength; i++) {
+            a = a.multiply(new QRPolynomial([1, QRMath.gexp(i)], 0) );
+        }
+
+        return a;
+    },
+
+    getLengthInBits : function(mode, type) {
+
+        if (1 <= type && type < 10) {
+
+            // 1 - 9
+
+            switch(mode) {
+            case QRMode.MODE_NUMBER     : return 10;
+            case QRMode.MODE_ALPHA_NUM  : return 9;
+            case QRMode.MODE_8BIT_BYTE  : return 8;
+            case QRMode.MODE_KANJI      : return 8;
+            default :
+                throw new Error("mode:" + mode);
+            }
+
+        } else if (type < 27) {
+
+            // 10 - 26
+
+            switch(mode) {
+            case QRMode.MODE_NUMBER     : return 12;
+            case QRMode.MODE_ALPHA_NUM  : return 11;
+            case QRMode.MODE_8BIT_BYTE  : return 16;
+            case QRMode.MODE_KANJI      : return 10;
+            default :
+                throw new Error("mode:" + mode);
+            }
+
+        } else if (type < 41) {
+
+            // 27 - 40
+
+            switch(mode) {
+            case QRMode.MODE_NUMBER     : return 14;
+            case QRMode.MODE_ALPHA_NUM  : return 13;
+            case QRMode.MODE_8BIT_BYTE  : return 16;
+            case QRMode.MODE_KANJI      : return 12;
+            default :
+                throw new Error("mode:" + mode);
+            }
+
+        } else {
+            throw new Error("type:" + type);
+        }
+    },
+
+    getLostPoint : function(qrCode) {
+        
+        var moduleCount = qrCode.getModuleCount();
+        var lostPoint = 0;
+        var row = 0; 
+        var col = 0;
+
+        
+        // LEVEL1
+        
+        for (row = 0; row < moduleCount; row++) {
+
+            for (col = 0; col < moduleCount; col++) {
+
+                var sameCount = 0;
+                var dark = qrCode.isDark(row, col);
+
+                for (var r = -1; r <= 1; r++) {
+
+                    if (row + r < 0 || moduleCount <= row + r) {
+                        continue;
+                    }
+
+                    for (var c = -1; c <= 1; c++) {
+
+                        if (col + c < 0 || moduleCount <= col + c) {
+                            continue;
+                        }
+
+                        if (r === 0 && c === 0) {
+                            continue;
+                        }
+
+                        if (dark === qrCode.isDark(row + r, col + c) ) {
+                            sameCount++;
+                        }
+                    }
+                }
+
+                if (sameCount > 5) {
+                    lostPoint += (3 + sameCount - 5);
+                }
+            }
+        }
+
+        // LEVEL2
+
+        for (row = 0; row < moduleCount - 1; row++) {
+            for (col = 0; col < moduleCount - 1; col++) {
+                var count = 0;
+                if (qrCode.isDark(row,     col    ) ) count++;
+                if (qrCode.isDark(row + 1, col    ) ) count++;
+                if (qrCode.isDark(row,     col + 1) ) count++;
+                if (qrCode.isDark(row + 1, col + 1) ) count++;
+                if (count === 0 || count === 4) {
+                    lostPoint += 3;
+                }
+            }
+        }
+
+        // LEVEL3
+
+        for (row = 0; row < moduleCount; row++) {
+            for (col = 0; col < moduleCount - 6; col++) {
+                if (qrCode.isDark(row, col) && 
+                        !qrCode.isDark(row, col + 1) && 
+                         qrCode.isDark(row, col + 2) && 
+                         qrCode.isDark(row, col + 3) && 
+                         qrCode.isDark(row, col + 4) && 
+                        !qrCode.isDark(row, col + 5) && 
+                         qrCode.isDark(row, col + 6) ) {
+                    lostPoint += 40;
+                }
+            }
+        }
+
+        for (col = 0; col < moduleCount; col++) {
+            for (row = 0; row < moduleCount - 6; row++) {
+                if (qrCode.isDark(row, col) &&
+                        !qrCode.isDark(row + 1, col) &&
+                         qrCode.isDark(row + 2, col) &&
+                         qrCode.isDark(row + 3, col) &&
+                         qrCode.isDark(row + 4, col) &&
+                        !qrCode.isDark(row + 5, col) &&
+                         qrCode.isDark(row + 6, col) ) {
+                    lostPoint += 40;
+                }
+            }
+        }
+
+        // LEVEL4
+        
+        var darkCount = 0;
+
+        for (col = 0; col < moduleCount; col++) {
+            for (row = 0; row < moduleCount; row++) {
+                if (qrCode.isDark(row, col) ) {
+                    darkCount++;
+                }
+            }
+        }
+        
+        var ratio = Math.abs(100 * darkCount / moduleCount / moduleCount - 50) / 5;
+        lostPoint += ratio * 10;
+
+        return lostPoint;       
+    }
+
+};
+
+module.exports = QRUtil;
+
+};
+M["index"]=function(module,exports,require){//---------------------------------------------------------------------
+// QRCode for JavaScript
+//
+// Copyright (c) 2009 Kazuhiko Arase
+//
+// URL: http://www.d-project.com/
+//
+// Licensed under the MIT license:
+//   http://www.opensource.org/licenses/mit-license.php
+//
+// The word "QR Code" is registered trademark of 
+// DENSO WAVE INCORPORATED
+//   http://www.denso-wave.com/qrcode/faqpatent-e.html
+//
+//---------------------------------------------------------------------
+// Modified to work in node for this project (and some refactoring)
+//---------------------------------------------------------------------
+
+var QR8bitByte = require('./QR8bitByte');
+var QRUtil = require('./QRUtil');
+var QRPolynomial = require('./QRPolynomial');
+var QRRSBlock = require('./QRRSBlock');
+var QRBitBuffer = require('./QRBitBuffer');
+
+function QRCode(typeNumber, errorCorrectLevel) {
+	this.typeNumber = typeNumber;
+	this.errorCorrectLevel = errorCorrectLevel;
+	this.modules = null;
+	this.moduleCount = 0;
+	this.dataCache = null;
+	this.dataList = [];
+}
+
+QRCode.prototype = {
+	
+	addData : function(data) {
+		var newData = new QR8bitByte(data);
+		this.dataList.push(newData);
+		this.dataCache = null;
+	},
+	
+	isDark : function(row, col) {
+		if (row < 0 || this.moduleCount <= row || col < 0 || this.moduleCount <= col) {
+			throw new Error(row + "," + col);
+		}
+		return this.modules[row][col];
+	},
+
+	getModuleCount : function() {
+		return this.moduleCount;
+	},
+	
+	make : function() {
+		// Calculate automatically typeNumber if provided is < 1
+		if (this.typeNumber < 1 ){
+			var typeNumber = 1;
+			for (typeNumber = 1; typeNumber < 40; typeNumber++) {
+				var rsBlocks = QRRSBlock.getRSBlocks(typeNumber, this.errorCorrectLevel);
+
+				var buffer = new QRBitBuffer();
+				var totalDataCount = 0;
+				for (var i = 0; i < rsBlocks.length; i++) {
+					totalDataCount += rsBlocks[i].dataCount;
+				}
+
+				for (var x = 0; x < this.dataList.length; x++) {
+					var data = this.dataList[x];
+					buffer.put(data.mode, 4);
+					buffer.put(data.getLength(), QRUtil.getLengthInBits(data.mode, typeNumber) );
+					data.write(buffer);
+				}
+				if (buffer.getLengthInBits() <= totalDataCount * 8)
+					break;
+			}
+			this.typeNumber = typeNumber;
+		}
+		this.makeImpl(false, this.getBestMaskPattern() );
+	},
+	
+	makeImpl : function(test, maskPattern) {
+		
+		this.moduleCount = this.typeNumber * 4 + 17;
+		this.modules = new Array(this.moduleCount);
+		
+		for (var row = 0; row < this.moduleCount; row++) {
+			
+			this.modules[row] = new Array(this.moduleCount);
+			
+			for (var col = 0; col < this.moduleCount; col++) {
+				this.modules[row][col] = null;//(col + row) % 3;
+			}
+		}
+	
+		this.setupPositionProbePattern(0, 0);
+		this.setupPositionProbePattern(this.moduleCount - 7, 0);
+		this.setupPositionProbePattern(0, this.moduleCount - 7);
+		this.setupPositionAdjustPattern();
+		this.setupTimingPattern();
+		this.setupTypeInfo(test, maskPattern);
+		
+		if (this.typeNumber >= 7) {
+			this.setupTypeNumber(test);
+		}
+	
+		if (this.dataCache === null) {
+			this.dataCache = QRCode.createData(this.typeNumber, this.errorCorrectLevel, this.dataList);
+		}
+	
+		this.mapData(this.dataCache, maskPattern);
+	},
+
+	setupPositionProbePattern : function(row, col)  {
+		
+		for (var r = -1; r <= 7; r++) {
+			
+			if (row + r <= -1 || this.moduleCount <= row + r) continue;
+			
+			for (var c = -1; c <= 7; c++) {
+				
+				if (col + c <= -1 || this.moduleCount <= col + c) continue;
+				
+				if ( (0 <= r && r <= 6 && (c === 0 || c === 6) ) || 
+                     (0 <= c && c <= 6 && (r === 0 || r === 6) ) || 
+                     (2 <= r && r <= 4 && 2 <= c && c <= 4) ) {
+					this.modules[row + r][col + c] = true;
+				} else {
+					this.modules[row + r][col + c] = false;
+				}
+			}		
+		}		
+	},
+	
+	getBestMaskPattern : function() {
+	
+		var minLostPoint = 0;
+		var pattern = 0;
+	
+		for (var i = 0; i < 8; i++) {
+			
+			this.makeImpl(true, i);
+	
+			var lostPoint = QRUtil.getLostPoint(this);
+	
+			if (i === 0 || minLostPoint >  lostPoint) {
+				minLostPoint = lostPoint;
+				pattern = i;
+			}
+		}
+	
+		return pattern;
+	},
+	
+	createMovieClip : function(target_mc, instance_name, depth) {
+	
+		var qr_mc = target_mc.createEmptyMovieClip(instance_name, depth);
+		var cs = 1;
+	
+		this.make();
+
+		for (var row = 0; row < this.modules.length; row++) {
+			
+			var y = row * cs;
+			
+			for (var col = 0; col < this.modules[row].length; col++) {
+	
+				var x = col * cs;
+				var dark = this.modules[row][col];
+			
+				if (dark) {
+					qr_mc.beginFill(0, 100);
+					qr_mc.moveTo(x, y);
+					qr_mc.lineTo(x + cs, y);
+					qr_mc.lineTo(x + cs, y + cs);
+					qr_mc.lineTo(x, y + cs);
+					qr_mc.endFill();
+				}
+			}
+		}
+		
+		return qr_mc;
+	},
+
+	setupTimingPattern : function() {
+		
+		for (var r = 8; r < this.moduleCount - 8; r++) {
+			if (this.modules[r][6] !== null) {
+				continue;
+			}
+			this.modules[r][6] = (r % 2 === 0);
+		}
+	
+		for (var c = 8; c < this.moduleCount - 8; c++) {
+			if (this.modules[6][c] !== null) {
+				continue;
+			}
+			this.modules[6][c] = (c % 2 === 0);
+		}
+	},
+	
+	setupPositionAdjustPattern : function() {
+	
+		var pos = QRUtil.getPatternPosition(this.typeNumber);
+		
+		for (var i = 0; i < pos.length; i++) {
+		
+			for (var j = 0; j < pos.length; j++) {
+			
+				var row = pos[i];
+				var col = pos[j];
+				
+				if (this.modules[row][col] !== null) {
+					continue;
+				}
+				
+				for (var r = -2; r <= 2; r++) {
+				
+					for (var c = -2; c <= 2; c++) {
+					
+						if (Math.abs(r) === 2 || 
+                            Math.abs(c) === 2 ||
+                            (r === 0 && c === 0) ) {
+							this.modules[row + r][col + c] = true;
+						} else {
+							this.modules[row + r][col + c] = false;
+						}
+					}
+				}
+			}
+		}
+	},
+	
+	setupTypeNumber : function(test) {
+	
+		var bits = QRUtil.getBCHTypeNumber(this.typeNumber);
+        var mod;
+	
+		for (var i = 0; i < 18; i++) {
+			mod = (!test && ( (bits >> i) & 1) === 1);
+			this.modules[Math.floor(i / 3)][i % 3 + this.moduleCount - 8 - 3] = mod;
+		}
+	
+		for (var x = 0; x < 18; x++) {
+			mod = (!test && ( (bits >> x) & 1) === 1);
+			this.modules[x % 3 + this.moduleCount - 8 - 3][Math.floor(x / 3)] = mod;
+		}
+	},
+	
+	setupTypeInfo : function(test, maskPattern) {
+	
+		var data = (this.errorCorrectLevel << 3) | maskPattern;
+		var bits = QRUtil.getBCHTypeInfo(data);
+        var mod;
+	
+		// vertical		
+		for (var v = 0; v < 15; v++) {
+	
+			mod = (!test && ( (bits >> v) & 1) === 1);
+	
+			if (v < 6) {
+				this.modules[v][8] = mod;
+			} else if (v < 8) {
+				this.modules[v + 1][8] = mod;
+			} else {
+				this.modules[this.moduleCount - 15 + v][8] = mod;
+			}
+		}
+	
+		// horizontal
+		for (var h = 0; h < 15; h++) {
+	
+			mod = (!test && ( (bits >> h) & 1) === 1);
+			
+			if (h < 8) {
+				this.modules[8][this.moduleCount - h - 1] = mod;
+			} else if (h < 9) {
+				this.modules[8][15 - h - 1 + 1] = mod;
+			} else {
+				this.modules[8][15 - h - 1] = mod;
+			}
+		}
+	
+		// fixed module
+		this.modules[this.moduleCount - 8][8] = (!test);
+	
+	},
+	
+	mapData : function(data, maskPattern) {
+		
+		var inc = -1;
+		var row = this.moduleCount - 1;
+		var bitIndex = 7;
+		var byteIndex = 0;
+		
+		for (var col = this.moduleCount - 1; col > 0; col -= 2) {
+	
+			if (col === 6) col--;
+	
+			while (true) {
+	
+				for (var c = 0; c < 2; c++) {
+					
+					if (this.modules[row][col - c] === null) {
+						
+						var dark = false;
+	
+						if (byteIndex < data.length) {
+							dark = ( ( (data[byteIndex] >>> bitIndex) & 1) === 1);
+						}
+	
+						var mask = QRUtil.getMask(maskPattern, row, col - c);
+	
+						if (mask) {
+							dark = !dark;
+						}
+						
+						this.modules[row][col - c] = dark;
+						bitIndex--;
+	
+						if (bitIndex === -1) {
+							byteIndex++;
+							bitIndex = 7;
+						}
+					}
+				}
+								
+				row += inc;
+	
+				if (row < 0 || this.moduleCount <= row) {
+					row -= inc;
+					inc = -inc;
+					break;
+				}
+			}
+		}
+		
+	}
+
+};
+
+QRCode.PAD0 = 0xEC;
+QRCode.PAD1 = 0x11;
+
+QRCode.createData = function(typeNumber, errorCorrectLevel, dataList) {
+	
+	var rsBlocks = QRRSBlock.getRSBlocks(typeNumber, errorCorrectLevel);
+	
+	var buffer = new QRBitBuffer();
+	
+	for (var i = 0; i < dataList.length; i++) {
+		var data = dataList[i];
+		buffer.put(data.mode, 4);
+		buffer.put(data.getLength(), QRUtil.getLengthInBits(data.mode, typeNumber) );
+		data.write(buffer);
+	}
+
+	// calc num max data.
+	var totalDataCount = 0;
+	for (var x = 0; x < rsBlocks.length; x++) {
+		totalDataCount += rsBlocks[x].dataCount;
+	}
+
+	if (buffer.getLengthInBits() > totalDataCount * 8) {
+		throw new Error("code length overflow. (" + 
+            buffer.getLengthInBits() + 
+            ">" +  
+            totalDataCount * 8 + 
+            ")");
+	}
+
+	// end code
+	if (buffer.getLengthInBits() + 4 <= totalDataCount * 8) {
+		buffer.put(0, 4);
+	}
+
+	// padding
+	while (buffer.getLengthInBits() % 8 !== 0) {
+		buffer.putBit(false);
+	}
+
+	// padding
+	while (true) {
+		
+		if (buffer.getLengthInBits() >= totalDataCount * 8) {
+			break;
+		}
+		buffer.put(QRCode.PAD0, 8);
+		
+		if (buffer.getLengthInBits() >= totalDataCount * 8) {
+			break;
+		}
+		buffer.put(QRCode.PAD1, 8);
+	}
+
+	return QRCode.createBytes(buffer, rsBlocks);
+};
+
+QRCode.createBytes = function(buffer, rsBlocks) {
+
+	var offset = 0;
+	
+	var maxDcCount = 0;
+	var maxEcCount = 0;
+	
+	var dcdata = new Array(rsBlocks.length);
+	var ecdata = new Array(rsBlocks.length);
+	
+	for (var r = 0; r < rsBlocks.length; r++) {
+
+		var dcCount = rsBlocks[r].dataCount;
+		var ecCount = rsBlocks[r].totalCount - dcCount;
+
+		maxDcCount = Math.max(maxDcCount, dcCount);
+		maxEcCount = Math.max(maxEcCount, ecCount);
+		
+		dcdata[r] = new Array(dcCount);
+		
+		for (var i = 0; i < dcdata[r].length; i++) {
+			dcdata[r][i] = 0xff & buffer.buffer[i + offset];
+		}
+		offset += dcCount;
+		
+		var rsPoly = QRUtil.getErrorCorrectPolynomial(ecCount);
+		var rawPoly = new QRPolynomial(dcdata[r], rsPoly.getLength() - 1);
+
+		var modPoly = rawPoly.mod(rsPoly);
+		ecdata[r] = new Array(rsPoly.getLength() - 1);
+		for (var x = 0; x < ecdata[r].length; x++) {
+            var modIndex = x + modPoly.getLength() - ecdata[r].length;
+			ecdata[r][x] = (modIndex >= 0)? modPoly.get(modIndex) : 0;
+		}
+
+	}
+	
+	var totalCodeCount = 0;
+	for (var y = 0; y < rsBlocks.length; y++) {
+		totalCodeCount += rsBlocks[y].totalCount;
+	}
+
+	var data = new Array(totalCodeCount);
+	var index = 0;
+
+	for (var z = 0; z < maxDcCount; z++) {
+		for (var s = 0; s < rsBlocks.length; s++) {
+			if (z < dcdata[s].length) {
+				data[index++] = dcdata[s][z];
+			}
+		}
+	}
+
+	for (var xx = 0; xx < maxEcCount; xx++) {
+		for (var t = 0; t < rsBlocks.length; t++) {
+			if (xx < ecdata[t].length) {
+				data[index++] = ecdata[t][xx];
+			}
+		}
+	}
+
+	return data;
+
+};
+
+module.exports = QRCode;
+
+};
+var Q=R("./index");return function(text){var q=new Q(-1,1);q.addData(text);q.make();var n=q.getModuleCount(),m=[];for(var r=0;r<n;r++){m.push([]);for(var c=0;c<n;c++)m[r].push(q.isDark(r,c))}return m}})();
+
+const DATA={"KW": {"♠": ["Ordre direct", "Consigne", "Réunion", "Priorités", "Décision", "Objectifs SMART", "Délégation", "Arbitrage", "Vision partagée", "Engagement", "Cap collectif", "Gouvernance", "Raison d’être"], "♥": ["Écoute", "Feedback", "Reformulation", "Question ouverte", "Encouragement", "Reconnaissance", "Tutorat", "Coaching individuel", "Appreciative inquiry", "Intelligence émotionnelle", "Culture client", "Confiance", "Talent révélé"], "♣": ["To-do liste", "Planning", "Budget", "Tableau de bord", "Indicateurs", "Reporting KPI", "Garde-fous juridiques", "Plan de charge", "Anticipation des risques", "Grille de critères", "Pilotage de la performance", "GPEC", "Amélioration continue"], "♦": ["Improvisation", "Essai", "Ajustement", "Test rapide", "Itération", "Plan B", "Rétrospective", "Prototype", "Co-construction", "Pivot", "Innovation", "Adaptation au changement", "Agilité collective"]}, "P1": {"Situation": [["Recrutement", "Un poste s’ouvre et il faut choisir la bonne personne."], ["Conflit d’équipe", "Deux collègues s’opposent et le climat se tend."], ["Départ d’un expert", "Une compétence clé quitte le projet."], ["Nouvel arrivant", "Un talent rejoint l’équipe et doit s’intégrer."], ["Réunion de lancement", "Le projet démarre et chacun doit trouver sa place."], ["Montée en compétences", "Un collaborateur doit grandir pour tenir son rôle."], ["Changement de planning", "Le calendrier bouge et tout doit se réorganiser."], ["Bilan de fin de mission", "Il faut comparer les objectifs et les résultats."]], "Contrainte": [["Budget serré", "Les ressources financières sont limitées."], ["Délai court", "Il faut décider et livrer vite."], ["Équipe réduite", "Il manque des bras pour tout faire."], ["Cadre juridique", "Une règle de droit encadre la décision."], ["Promesse aux habitants", "Un engagement a déjà été pris devant eux."], ["Charge de travail", "L’équipe est déjà au maximum."], ["Information incomplète", "On doit décider sans tout savoir."], ["Pression médiatique", "Le projet est très exposé."]], "Acteur": [["Habitants", "Les futurs habitants du village sont concernés."], ["Élus et métropole", "Les élus attendent des résultats."], ["Partenaires", "Les partenaires du projet sont impliqués."], ["Équipe projet", "Les cinq pôles du projet sont au centre."], ["Nouvelle recrue", "Un nouveau talent est directement concerné."], ["Direction", "Le comité de pilotage doit trancher."], ["Prestataires", "Les entreprises et bureaux d’études interviennent."], ["Financeurs", "Banques et investisseurs suivent le projet."]], "Enjeu": [["Motivation", "Garder l’envie de chacun intacte."], ["Culture client", "Rester centré sur les futurs habitants."], ["Compétences", "Faire monter chacun en niveau."], ["Objectifs réalistes", "Fixer des cibles atteignables."], ["Coopération", "Faire travailler les pôles ensemble."], ["Équité", "Traiter chacun de façon juste."], ["Autonomie", "Laisser chacun décider à son niveau."], ["Confiance", "Bâtir une équipe qui se fait confiance."]]}};
+const KW=DATA.KW,P1=DATA.P1;
+const SUITS={'♠':{n:'Leader',bd:'#BC3A2A',tint:'#F6D5CF',ink:'#BC3A2A',d:'décider et cadrer'},'♥':{n:'Coach',bd:'#4A9D94',tint:'#D3EBE7',ink:'#2F7A72',d:'écouter et accompagner'},'♣':{n:'Pilote',bd:'#1F2A44',tint:'#E0E4EF',ink:'#1F2A44',d:'organiser et mesurer'},'♦':{n:'Agile',bd:'#F08C2E',tint:'#FDE3C8',ink:'#B85A0C',d:'s’adapter et tester'}};
+const FAMCOL={'Situation':['#FDE3C8','#B85A0C'],'Contrainte':['#F6D5CF','#BC3A2A'],'Enjeu':['#D3EBE7','#2F7A72'],'Acteur':['#E0E4EF','#1F2A44']};
+const PMAP={Situation:['♣','♥','♦','♥','♠','♦','♦','♣'],Contrainte:['♣','♠','♠','♣','♠','♣','♦','♠'],Acteur:['♥','♠','♦','♦','♥','♠','♣','♣'],Enjeu:['♥','♥','♥','♠','♦','♣','♦','♥']};
+const RL=['2','3','4','5','6','7','8','9','10','V','D','R','As'];
+const NAMES=['Camille','Noé','Inès','Yanis','Léa','Hugo','Manon','Théo','Sarah','Lucas','Jade','Adam'];
+const AUTO=new URLSearchParams(location.search).has('auto');
+const $=id=>document.getElementById(id);
+const sleep=ms=>new Promise(r=>setTimeout(r,AUTO?0:ms));
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+const kwOf=c=>KW[c.s][c.v-2],rl=c=>RL[c.v-2];
+function score(c,pr){return c.s===pr.suit?c.v:Math.floor(c.v/2)}
+function cardHTML(c,extra='',badge=''){const S=SUITS[c.s];return `<div class="card ${extra}" data-id="${c.id}" style="border-color:${S.bd};background:${S.tint};color:${S.ink}"><div><span class="r">${rl(c)}</span> <span class="s">${c.s}</span></div><div class="big">${c.s}</div><div class="k">${kwOf(c)}</div>${badge}</div>`}
+let G=null;
+function log(t){const p=document.createElement('p');p.innerHTML=t;$('log').appendChild(p);$('log').scrollTop=1e9}
+function setMsg(t,you){$('msg').textContent=t;$('msg').className='banner'+(you?' you':'')}
+function coach(t){$('coach').innerHTML=t}
+function actionsUI(btns){const a=$('actions');a.innerHTML='';return new Promise(res=>{btns.forEach(([t,cls,val])=>{const b=document.createElement('button');b.textContent=t;if(cls)b.className=cls;b.onclick=()=>{a.innerHTML='';res(val)};a.appendChild(b)});if(!btns.length)res(null)})}
+async function ack(l){if(AUTO)return;await actionsUI([[l||'Continuer','ok',1]])}
+const TEAM=()=>$('mode').value==='team';
+function applyMode(){
+  const tm=TEAM();$('hsize').disabled=tm;$('nrounds').disabled=tm;
+  if(tm){$('hsize').value='4';$('nrounds').value='4';if(+$('nhum').value+ +$('nbots').value<13){$('nhum').value='2';$('nbots').value='11'}}
+  else{$('hsize').value='3';$('nrounds').value='6';$('nhum').value='1';$('nbots').value='1'}
+  $('rule2').innerHTML=tm?'Choisissez <strong>une</strong> carte solution de votre main et jouez-la. Vous avez 4 cartes et <strong>vous les posez toutes</strong>, une par manche : pas de pioche.':'Choisissez <strong>une</strong> carte solution de votre main et jouez-la. Vous piochez pour revenir à votre nombre de cartes.';
+}
+function newGame(){
+  const nh=+$('nhum').value,nb=+$('nbots').value;
+  const pl=[...Array(nh)].map((_,i)=>({name:nh===1?'Vous':'Joueur '+(i+1),human:true})).concat(NAMES.slice(0,nb).map(n=>({name:n,human:false})));
+  const probs=[];for(const f of Object.keys(P1))P1[f].forEach(([k,d],i)=>probs.push({fam:f,k,d,suit:PMAP[f][i]}));
+  G={players:pl.map(p=>({...p,hand:[],won:[],pts:0,pick:null})),deck:shuffle(Object.keys(SUITS).flatMap(s=>Array.from({length:13},(_,i)=>({s,v:i+2,id:s+(i+2)})))),discard:[],hs:TEAM()?4:+$('hsize').value,refill:!TEAM(),pdeck:shuffle(probs),manche:0,total:TEAM()?4:+$('nrounds').value,view:nh===1?0:null,nHum:nh,prob:null,sel:null,handClick:null,token:Math.random()};
+  $('log').innerHTML='';$('results').innerHTML='';return G;
+}
+function draw(){if(!G.deck.length){G.deck=shuffle(G.discard);G.discard=[]}return G.deck.pop()}
+function render(){
+  if(!G)return;
+  $('players').innerHTML=G.players.map((p,i)=>`<div class="pl ${G.turn===i?'turn':''}"><div class="n">${p.name}${p.human&&G.nHum>1?' 👤':''}</div><small>${p.won.length} problème(s) gagné(s)</small><small>${p.pts} points cumulés</small>${p.pick?'<small>✅ a joué</small>':''}</div>`).join('');
+  renderHand();
+}
+function renderHand(){
+  const h=$('hand');const me=G.view!=null?G.players[G.view]:null;
+  if(!me||!G.prob){h.innerHTML=G.nHum>1&&G.prob&&!G.revealed?'<div class="back">Main cachée</div>':'';return}
+  h.innerHTML=me.hand.map(c=>cardHTML(c,G.sel===c.id?'sel':'')).join('');
+  h.querySelectorAll('.card').forEach(el=>el.onclick=()=>{if(G.handClick)G.handClick(el.dataset.id)});
+}
+function showProb(){
+  const pr=G.prob,[bg,ink]=FAMCOL[pr.fam],S=SUITS[pr.suit];
+  $('probBox').innerHTML=`<div class="prob" style="background:${bg}"><div><div class="fam" style="color:${ink}">Manche ${G.manche}/${G.total} · ${pr.fam}</div><div class="kw" style="color:${ink}">${pr.k}</div><div class="ds">${pr.d}</div></div>${G.revealed?`<div class="ideal"><div class="sy" style="color:${S.ink}">${pr.suit}</div><b style="color:${S.ink}">Posture idéale : ${S.n}</b><small>Il faut ${S.d}</small></div>`:`<div class="ideal"><div class="sy">❓</div><b>Quelle posture ?</b><small>À vous de juger. Réponse après les cartes jouées.</small></div>`}</div>`;
+}
+async function cover(i){
+  const p=G.players[i];if(AUTO||G.nHum<2){G.view=i;return}
+  G.view=null;G.turn=i;render();setMsg(`À ${p.name} de jouer. Les autres : détournez les yeux !`,true);
+  await actionsUI([[`Je suis ${p.name} : voir ma main`,'ok',1]]);G.view=i;render();
+}
+function botPick(p){
+  const pr=G.prob;const sc=p.hand.map(c=>({c,s:score(c,pr)})).sort((a,b)=>b.s-a.s);
+  const good=sc.filter(x=>x.c.s===pr.suit);
+  if(good.length)return (Math.random()<.65?good[0]:good[good.length-1]).c;
+  return (Math.random()<.75?sc[sc.length-1]:sc[0]).c;
+}
+async function humanPick(i){
+  const p=G.players[i];G.sel=null;
+  return new Promise(res=>{
+    const upd=()=>{
+      renderHand();const a=$('actions');a.innerHTML='';
+      if(G.sel){const c=p.hand.find(x=>x.id===G.sel);const b=document.createElement('button');b.className='go';b.textContent=`Jouer « ${kwOf(c)} »`;b.onclick=()=>{G.handClick=null;a.innerHTML='';res(c)};a.appendChild(b)}
+    };
+    G.handClick=id=>{G.sel=G.sel===id?null:id;upd()};
+    setMsg(`${p.name} : cliquez sur UNE carte de votre main, puis sur « Jouer ».`,true);upd();
+  });
+}
+const GLOSS={'Ordre direct':'donne une instruction claire et immédiate','Consigne':'cadre précisément ce qu’on attend de chacun','Réunion':'rassemble l’équipe pour décider ensemble','Priorités':'classe ce qui compte en premier','Décision':'tranche et débloque la situation','Objectifs SMART':'fixe des cibles précises, mesurables et réalistes','Délégation':'confie une mission à la bonne personne','Arbitrage':'choisit entre des options qui s’opposent','Vision partagée':'donne un horizon commun à l’équipe','Engagement':'lie l’équipe à une promesse tenue','Cap collectif':'oriente tout le monde dans la même direction','Gouvernance':'installe des règles de décision claires','Raison d’être':'rappelle pourquoi le projet existe',
+'Écoute':'permet de comprendre le point de vue de chacun','Feedback':'dit ce qui va bien et ce qui peut progresser','Reformulation':'vérifie que chacun s’est bien compris','Question ouverte':'fait réfléchir plutôt que dicter','Encouragement':'redonne de l’énergie à l’équipe','Reconnaissance':'valorise le travail accompli','Tutorat':'associe un novice à un expérimenté','Coaching individuel':'accompagne une personne vers sa progression','Appreciative inquiry':'s’appuie sur ce qui marche déjà','Intelligence émotionnelle':'tient compte des émotions en jeu','Culture client':'garde en tête les attentes des futurs habitants','Confiance':'permet à chacun de s’appuyer sur les autres','Talent révélé':'met en lumière une compétence cachée',
+'To-do liste':'transforme le problème en actions concrètes','Planning':'organise le travail dans le temps','Budget':'cadre les ressources financières','Tableau de bord':'donne une vue d’ensemble de l’avancement','Indicateurs':'mesure l’avancement avec des chiffres','Reporting KPI':'rend compte des résultats clés','Garde-fous juridiques':'sécurise la décision au regard du droit','Plan de charge':'répartit le travail selon la capacité de chacun','Anticipation des risques':'prévoit ce qui peut mal tourner','Grille de critères':'compare les options de façon objective','Pilotage de la performance':'suit et ajuste les résultats','GPEC':'anticipe les besoins en compétences','Amélioration continue':'corrige un peu à chaque cycle',
+'Improvisation':'réagit vite face à l’imprévu','Essai':'teste une idée sans attendre','Ajustement':'corrige la trajectoire en cours de route','Test rapide':'vérifie vite si une idée tient','Itération':'avance par petites versions successives','Plan B':'prévoit une alternative','Rétrospective':'tire les leçons de ce qui s’est passé','Prototype':'rend l’idée concrète avant de s’engager','Co-construction':'construit la solution avec les personnes concernées','Pivot':'change de direction quand il le faut','Innovation':'invente une nouvelle façon de faire','Adaptation au changement':'s’ajuste quand le contexte évolue','Agilité collective':'fait avancer toute l’équipe d’un même mouvement'};
+const lc=s=>s.replace(/\.$/,'').replace(/^./,c=>c.toLowerCase());
+function explain(w,second,pr,S){
+  const c=w.p.pick,kw=kwOf(c),g=GLOSS[kw]||'apporte une réponse concrète';
+  const vs=second?` (${w.sc} pts contre ${second.sc})`:` (${w.sc} pts)`;
+  if(w.ideal)return `« ${kw} » gagne parce qu’elle ${g} : c’est exactement ce qu’il faut face à « ${pr.k} » (${lc(pr.d)}), et la posture ${S.n} ${pr.suit} est la plus adaptée ; sa valeur la rend aussi la plus forte${vs}.`;
+  return `« ${kw} » gagne parce qu’elle ${g}, ce qui aide face à « ${pr.k} » (${lc(pr.d)}) ; la posture idéale était ${S.n} ${pr.suit}, mais aucune carte mieux adaptée n’a fait plus de points${vs}.`;
+}
+async function playManche(){
+  G.manche++;G.prob=G.pdeck.pop();G.revealed=false;G.players.forEach(p=>p.pick=null);G.sel=null;
+  $('table').innerHTML='';$('results').innerHTML='';showProb();
+  const S=SUITS[G.prob.suit];
+  coach(`<b>Manche ${G.manche}/${G.total}.</b> Le problème : <b>${G.prob.k}</b> (${G.prob.d}). Choisissez la carte qui vous semble <b>la mieux adaptée</b> selon <b>votre avis</b> : quelle posture faut-il (Leader, Coach, Pilote ou Agile) ? La bonne posture sera révélée une fois toutes les cartes jouées.`);
+  if(G.manche===1&&!G.refill)coach('<b>Grande équipe :</b> '+G.players.length+' joueurs, 4 cartes chacun, toutes à poser en 4 manches. Pas de pioche : planifiez quand jouer vos grosses cartes ! '+$('coach').innerHTML);
+  log(`<b>Manche ${G.manche}</b> : ${G.prob.k}.`);
+  G.view=G.nHum===1?0:null;render();
+  for(let i=0;i<G.players.length;i++){
+    const p=G.players[i];
+    if(p.human&&!AUTO){await cover(i);G.turn=i;render();p.pick=await humanPick(i);if(G.nHum>1)G.view=null;}
+    else if(p.human){p.pick=p.hand[Math.floor(Math.random()*p.hand.length)]}
+    else{G.turn=i;setMsg(`${p.name} réfléchit…`);render();await sleep(G.players.length>6?120:700);p.pick=botPick(p)}
+    p.hand=p.hand.filter(c=>c!==p.pick);G.discard.push(p.pick);
+    G.turn=-1;
+    $('table').innerHTML=G.players.filter(x=>x.pick).map(x=>`<div class="pc"><div class="back">${x.name}<br>a joué</div></div>`).join('');render();
+  }
+  // reveal
+  G.revealed=true;G.view=null;G.turn=-1;showProb();log(`Posture idéale : ${S.n} ${G.prob.suit}.`);
+  const res=G.players.map(p=>({p,sc:score(p.pick,G.prob),ideal:p.pick.s===G.prob.suit})).sort((a,b)=>b.sc-a.sc||b.p.pick.v-a.p.pick.v);
+  let winner=res[0];if(res[1]&&res[1].sc===winner.sc&&res[1].p.pick.v===winner.p.pick.v)winner=null;
+  res.forEach(r=>r.p.pts+=r.sc);
+  if(winner)winner.p.won.push(G.prob);
+  $('table').innerHTML=res.map(r=>`<div class="pc ${winner&&r===winner?'win':'lose'}"><b>${r.p.name}</b>${cardHTML(r.p.pick,'',`<div class="badge ${r.ideal?'good':'low'}">${r.ideal?'✔ posture idéale':'hors posture'} · ${r.sc} pts</div>`)}</div>`).join('');
+  let txt;
+  if(winner){const w=winner;const c=w.p.pick;
+    txt=`<b>${w.p.name}</b> gagne « ${G.prob.k} » avec « ${kwOf(c)} » (${w.sc} pts).`;
+    const second=res[1];txt+=`<div style="margin-top:8px;font-size:17px;line-height:1.45">💬 ${explain(w,second,G.prob,S)}</div>`;
+    if(w.p.human&&!AUTO)txt+=`<br>🎤 <b>Le débat !</b> <b>${w.p.name}</b>, expliquez en 20 secondes pourquoi « <b>${kwOf(c)}</b> » est la mieux adaptée à « ${G.prob.k} ». Les autres : êtes-vous d'accord, ou votre carte était-elle meilleure ? Mettez-vous d'accord avant de continuer.`;
+    log(`${w.p.name} gagne avec ${kwOf(c)} (${w.sc} pts) : ${explain(w,second,G.prob,S).replace(/<[^>]*>/g,'')}`);
+  }else{txt='Égalité parfaite : personne ne remporte ce problème.';log('Égalité, problème non remporté.')}
+  $('results').innerHTML=`<div class="res">${txt}</div>`;render();setMsg('Résultat de la manche.');
+  coach(`<b>Résultat.</b> Toutes les cartes sont révélées. Une carte de la bonne posture compte pour son chiffre entier, les autres pour la moitié.`);
+  if(G.refill)G.players.forEach(p=>{while(p.hand.length<G.hs)p.hand.push(draw())});
+}
+function finalScore(){
+  const rk=[...G.players].sort((a,b)=>b.won.length-a.won.length||b.pts-a.pts);
+  $('table').innerHTML='';$('probBox').innerHTML='';
+  $('results').innerHTML=`<div class="res"><h3>Partie terminée</h3><p style="margin:6px 0"><b>${rk[0].name}</b> gagne avec ${rk[0].won.length} problème(s) résolu(s).</p>${rk.map((p,i)=>`<div>${i+1}. <b>${p.name}</b> : ${p.won.length} problème(s) · ${p.pts} points<br><span style="font-size:13px;color:#556">${p.won.map(x=>x.k).join(', ')||'—'}</span></div>`).join('')}</div>`;
+  $('actions').innerHTML='';G.prob=null;render();setMsg('Partie terminée.');coach('<b>Fin de partie.</b> Cliquez « Nouvelle partie » pour rejouer.');
+}
+async function run(){
+  const nh=+$('nhum').value,nb=+$('nbots').value;if(nh+nb<2){alert('Il faut au moins 2 joueurs.');return}
+  if(TEAM()&&nh+nb>13){alert('Grande équipe : 13 joueurs maximum (13 × 4 = 52 cartes).');return}
+  if(!TEAM()&&nh+nb>6){alert('Mode classique : 6 joueurs maximum. Passez en « Grande équipe » pour jouer jusqu\'à 13.');return}
+  const g=newGame();$('start').disabled=true;
+  g.players.forEach(p=>{for(let k=0;k<g.hs;k++)p.hand.push(draw())});
+  for(let m=0;m<g.total;m++){
+    if(g.token!==G.token)return;
+    await playManche();
+    if(m<g.total-1)await ack('Manche suivante');
+  }
+  finalScore();$('start').disabled=false;window.__done=true;
+}
+$('copylog').onclick=async()=>{
+  const txt='JOURNAL FULL ÉQUIPE (version simple)\n'+[...$('log').querySelectorAll('p')].map(p=>p.innerText).join('\n')+'\n\n'+$('results').innerText.trim();
+  const ta=$('logtxt');let ok=false;try{await navigator.clipboard.writeText(txt);ok=true}catch(e){}
+  if(ok){$('copymsg').textContent='Journal copié. Collez-le dans la conversation.';ta.style.display='none'}
+  else{ta.value=txt;ta.style.display='block';ta.focus();ta.select();try{ok=document.execCommand('copy')}catch(e){}$('copymsg').textContent=ok?'Journal copié.':'Texte sélectionné ci-dessus : Ctrl+C (ou appui long, Copier).'}
+};
+$('mode').onchange=applyMode;
+$('start').onclick=()=>{if(G)G.token=0;$('actions').innerHTML='';run()};
+if(AUTO){window.__run=run;run()}
+/* ===== PARTIE EN LIGNE (QR code) : jeu synchronisé entre appareils via la capability room (présence) ===== */
+const BASE_URL=(location.protocol==='http:'||location.protocol==='https:')?location.href.split('#')[0].split('?')[0]:'https://bucolic-pony-6366cb.netlify.app/';
+const PROBS=[];Object.keys(P1).forEach(f=>P1[f].forEach(([k,d],i)=>PROBS.push({fam:f,k,d,suit:PMAP[f][i]})));
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cardOf=id=>({s:id[0],v:+id.slice(1),id});
+const CODECH='ABCDEFGHJKMNPQRSTUVWXYZ';
+const genCode=()=>Array.from({length:4},()=>CODECH[Math.floor(Math.random()*CODECH.length)]).join('');
+const rid=()=>Math.random().toString(36).slice(2,8);
+let O={on:false,screen:'menu',room:null,code:'',host:false,pid:'',name:'',peers:[],H:null,sel:null,mypick:null,msg:'',joinCode:'',unsub:null,seen:0,hostSeenAt:0};
+try{O.pid=sessionStorage.getItem('fe_pid')||'';O.name=sessionStorage.getItem('fe_name')||''}catch(e){}
+if(!O.pid){O.pid=rid();try{sessionStorage.setItem('fe_pid',O.pid)}catch(e){}}
+
+function qrSvg(text){
+  const m=__qr(text),n=m.length,b=3;let d='';
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(m[r][c])d+=`M${c+b} ${r+b}h1v1h-1z`;
+  return `<svg viewBox="0 0 ${n+2*b} ${n+2*b}" width="230" height="230" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges" role="img" aria-label="QR code pour rejoindre la partie"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#1F2A44"/></svg>`;
+}
+function onlLink(){return BASE_URL+'#g-'+O.code}
+function myPeer(){return O.peers.find(p=>p.isMe&&p.sameTab)}
+function hostPeer(){return O.peers.find(p=>p.presence&&p.presence.g===O.code&&p.presence.t==='h'&&!p.sameTab)}
+function lobbyPeople(){
+  const seen=new Set(),out=[];
+  O.peers.forEach(p=>{const pr=p.presence;if(!pr||pr.g!==O.code||(pr.t!=='h'&&pr.t!=='p')||!pr.pid||seen.has(pr.pid))return;seen.add(pr.pid);out.push({pid:pr.pid,name:String(pr.name||'?').slice(0,14),host:pr.t==='h'})});
+  if(O.host&&!seen.has(O.pid))out.unshift({pid:O.pid,name:O.name,host:true});
+  return out.sort((a,b)=>b.host-a.host);
+}
+function curState(){return O.host?O.H.st:(hostPeer()?hostPeer().presence.st:null)}
+function curHands(){return O.host?O.H.hd:(hostPeer()?hostPeer().presence.hd:null)}
+function pub(){
+  if(!O.room)return;
+  const base={g:O.code,pid:O.pid,name:O.name,pk:O.mypick};
+  const obj=O.host?{...base,t:'h',st:O.H.st,hd:O.H.hd}:{...base,t:'p'};
+  O.room.presence(obj).catch(()=>{});
+}
+function loadPeerLib(){
+  if(window.Peer)return Promise.resolve(true);
+  return new Promise(res=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';sc.onload=()=>res(!!window.Peer);sc.onerror=()=>res(false);document.head.appendChild(sc)});
+}
+function makeRoom(code,host){
+  return new Promise((resolve,reject)=>{
+    const id='fequipe-'+code.toLowerCase();
+    let cbs=[],errcb=null,conns=new Set(),pres=new Map(),all=[],conn=null,peer=null,done=false;
+    const list=()=>(host?[...pres.values()]:all).map(p=>({presence:p,isMe:p.pid===O.pid,sameTab:p.pid===O.pid}));
+    const notify=()=>{const l=list();cbs.forEach(f=>f({peers:l}))};
+    const bcast=()=>{const m={all:[...pres.values()]};conns.forEach(c=>{try{c.open&&c.send(m)}catch(e){}});notify()};
+    const fail=(c)=>{if(done)return;done=true;try{peer&&peer.destroy()}catch(e){}reject({code:c})};
+    const room={
+      peers:list,
+      onPeers(f,e){cbs.push(f);errcb=e;return()=>{cbs=cbs.filter(x=>x!==f)}},
+      presence(o){
+        try{if(host){pres.set('__host',o);bcast()}else if(conn&&conn.open)conn.send({pr:o})}catch(e){}
+        return Promise.resolve();
+      },
+      leave(){try{peer.destroy()}catch(e){}}
+    };
+    try{peer=host?new Peer(id):new Peer()}catch(e){return fail('bibliothèque')}
+    peer.on('error',e=>{
+      const t=e&&e.type;
+      if(!done){fail(t==='unavailable-id'?'code_pris':t==='peer-unavailable'?'introuvable':(t||'erreur'))}
+      else if(errcb)errcb({code:t||'erreur'});
+    });
+    if(host){
+      peer.on('open',()=>{done=true;resolve(room)});
+      peer.on('connection',c=>{
+        conns.add(c);
+        c.on('open',()=>{try{c.send({all:[...pres.values()]})}catch(e){}});
+        c.on('data',d=>{if(d&&d.pr&&d.pr.pid){pres.set(c.peer,d.pr);bcast()}});
+        const gone=()=>{conns.delete(c);if(pres.delete(c.peer))bcast()};
+        c.on('close',gone);c.on('error',gone);
+      });
+    }else{
+      peer.on('open',()=>{
+        conn=peer.connect(id,{reliable:true});
+        conn.on('open',()=>{done=true;resolve(room)});
+        conn.on('data',d=>{if(d&&d.all){all=d.all;notify()}});
+        conn.on('close',()=>{if(errcb)errcb({code:'hôte déconnecté'})});
+        conn.on('error',()=>{});
+      });
+      peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
+    }
+    setTimeout(()=>fail('délai dépassé'),12000);
+  });
+}
+async function enterRoom(code,host){
+  if(!(await loadPeerLib())){O.msg='Impossible de charger la connexion en ligne. Vérifiez votre connexion internet (ou le réseau du Wi-Fi) et réessayez.';renderOnl();return false}
+  try{O.room=await makeRoom(code,host)}catch(e){
+    const c=e&&e.code;
+    O.msg=c==='code_pris'?'code_pris':c==='introuvable'?'Aucune partie trouvée avec ce code (ou l’hôte n’est pas connecté).':'Connexion impossible ('+esc(c||'erreur')+'). Réessayez, ou essayez avec un autre réseau (4G/Wi-Fi).';
+    renderOnl();return false;
+  }
+  O.code=code;O.host=host;O.peers=O.room.peers();
+  O.unsub=O.room.onPeers(ch=>{O.peers=ch.peers;if(O.host)hostCheck();renderOnl()},e=>{O.msg='Connexion perdue ('+esc(e&&e.code)+').';renderOnl()});
+  O.seen=Date.now();return true;
+}
+async function createGame(){
+  const nm=($('onName')&&$('onName').value.trim())||'Hôte';O.name=nm.slice(0,14);try{sessionStorage.setItem('fe_name',O.name)}catch(e){}
+  let code=genCode();
+  O.H={cfg:{team:false,hs:3,rd:6,bots:0},st:{ph:'L',cfg:[3,6],n:0},hd:{},pl:[],deck:[],discard:[],pdeck:[],r:0,seq:0};
+  O.screen='lobby';O.msg='Connexion…';renderOnl();
+  let ok=false;for(let i=0;i<5&&!ok;i++){ok=await enterRoom(code,true);if(!ok&&O.msg==='code_pris'){code=genCode();O.msg='Connexion…'}else if(!ok)break}
+  if(ok){O.msg='';pub();renderOnl()}else{O.screen='menu';O.H=null;if(O.msg==='code_pris')O.msg='Réessayez dans un instant.';renderOnl()}
+}
+async function joinGame(){
+  const nm=($('onName')&&$('onName').value.trim())||'Joueur';O.name=nm.slice(0,14);try{sessionStorage.setItem('fe_name',O.name)}catch(e){}
+  const code=(($('onCode')&&$('onCode').value)||O.joinCode||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,4);
+  if(code.length<4){O.msg='Entrez le code à 4 lettres.';renderOnl();return}
+  O.screen='lobby';O.msg='Connexion…';renderOnl();
+  if(await enterRoom(code,false)){O.msg='';pub();renderOnl();setTimeout(()=>{if(O.room&&!O.host&&!hostPeer()){O.msg='Aucune partie trouvée avec ce code (ou l’hôte n’est pas connecté).';renderOnl()}},9000)}
+  else{O.screen='menu';renderOnl()}
+}
+function leaveOnline(){
+  try{O.unsub&&O.unsub()}catch(e){}
+  try{O.room&&O.room.presence({t:null,g:null,st:null,hd:null,pk:null,pid:null,name:null}).catch(()=>{})}catch(e){}
+  try{O.room&&O.room.leave&&O.room.leave()}catch(e){}
+  O={...O,screen:'menu',room:null,code:'',host:false,peers:[],H:null,sel:null,mypick:null,msg:'',unsub:null};renderOnl();
+}
+
+/* ---------- hôte : moteur ---------- */
+function hostPublic(){
+  const H=O.H;
+  const pl=H.pl.map(p=>[p.pid,p.name,p.bot?1:0,p.won,p.pts,p.pick?1:0]);
+  const st={ph:H.ph,cfg:[H.cfg.hs,H.cfg.rd],r:H.r,pi:H.pi,pl,rs:H.rs||[],w:H.w||'',n:++H.seq};
+  if(H.ph==='R'||H.ph==='E')st.id=H.ideal;
+  H.st=st;H.hd={};H.pl.forEach(p=>{if(!p.bot)H.hd[p.pid]=p.hand});
+  pub();
+}
+function startOnlineGame(){
+  const H=O.H,C=H.cfg;const people=lobbyPeople();
+  const total=people.length+C.bots;
+  if(total<2){O.msg='Il faut au moins 2 joueurs.';renderOnl();return}
+  if(C.team&&total>13){O.msg='Grande équipe : 13 joueurs maximum.';renderOnl();return}
+  if(!C.team&&total>6){O.msg='Mode classique : 6 joueurs maximum.';renderOnl();return}
+  if(C.team){C.hs=4;C.rd=4}
+  H.pl=people.map(p=>({pid:p.pid,name:p.name,bot:false,hand:[],won:[],pts:0,pick:null}));
+  for(let i=0;i<C.bots;i++)H.pl.push({pid:'bot'+i,name:NAMES[i%NAMES.length],bot:true,hand:[],won:[],pts:0,pick:null});
+  H.deck=shuffle(Object.keys(SUITS).flatMap(s=>Array.from({length:13},(_,i)=>s+(i+2))));H.discard=[];
+  H.pdeck=shuffle(PROBS.map((_,i)=>i));H.r=0;
+  H.pl.forEach(p=>{for(let k=0;k<C.hs;k++)p.hand.push(hdraw())});
+  O.msg='';hostStartRound();
+}
+function hdraw(){const H=O.H;if(!H.deck.length){H.deck=shuffle(H.discard);H.discard=[]}return H.deck.pop()}
+function hostStartRound(){
+  const H=O.H;
+  if(H.r>=H.cfg.rd){H.ph='E';H.rs=[];H.w='';hostPublic();renderOnl();return}
+  H.r++;H.pi=H.pdeck.pop();H.ph='P';H.rs=[];H.w='';O.mypick=null;O.sel=null;
+  if(H.r>1&&!H.cfg.team)H.pl.forEach(p=>{while(p.hand.length<H.cfg.hs)p.hand.push(hdraw())});
+  H.pl.forEach(p=>{p.pick=null});
+  const pr=PROBS[H.pi];
+  H.pl.filter(p=>p.bot).forEach(p=>{p.pick=botPickIds(p,pr)});
+  hostPublic();hostCheck();renderOnl();
+}
+function botPickIds(p,pr){
+  const sc=p.hand.map(id=>({id,s:score(cardOf(id),pr)})).sort((a,b)=>b.s-a.s);
+  const good=sc.filter(x=>cardOf(x.id).s===pr.suit);
+  if(good.length)return (Math.random()<.65?good[0]:good[good.length-1]).id;
+  return (Math.random()<.75?sc[sc.length-1]:sc[0]).id;
+}
+function hostCheck(){
+  const H=O.H;if(!H||H.ph!=='P')return;let changed=false;
+  H.pl.forEach(p=>{
+    if(p.bot||p.pick)return;
+    let pk=null;
+    if(p.pid===O.pid)pk=O.mypick;
+    else{const pe=O.peers.find(x=>x.presence&&x.presence.g===O.code&&x.presence.pid===p.pid&&x.presence.t==='p');pk=pe&&pe.presence.pk}
+    if(pk&&pk[0]===H.r&&p.hand.includes(pk[1])){p.pick=pk[1];changed=true}
+  });
+  if(changed)hostPublic();
+  if(H.pl.every(p=>p.pick))hostReveal();
+}
+function hostForce(){
+  const H=O.H;H.pl.forEach(p=>{if(!p.pick)p.pick=p.hand[Math.floor(Math.random()*p.hand.length)]});
+  hostPublic();hostReveal();
+}
+function hostReveal(){
+  const H=O.H,pr=PROBS[H.pi];
+  const res=H.pl.map(p=>{const c=cardOf(p.pick);return {p,c,sc:score(c,pr)}}).sort((a,b)=>b.sc-a.sc||b.c.v-a.c.v);
+  let win=res[0];if(res[1]&&res[1].sc===win.sc&&res[1].c.v===win.c.v)win=null;
+  res.forEach(r=>{r.p.pts+=r.sc;r.p.hand=r.p.hand.filter(x=>x!==r.p.pick);H.discard.push(r.p.pick)});
+  if(win)win.p.won.push(H.pi);
+  H.rs=res.map(r=>[r.p.pid,r.c.id,r.sc]);H.w=win?win.p.pid:'';H.ideal=pr.suit;
+  H.pl.forEach(p=>{p.pick=null});H.ph='R';
+  hostPublic();renderOnl();
+}
+
+/* ---------- affichage ---------- */
+function onlHeader(){return `<div class="panel" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><div><b>🌐 Partie en ligne</b>${O.code?` · code <b style="font-size:20px;letter-spacing:3px">${esc(O.code)}</b>`:''}</div><div><button class="alt" data-act="leave">${O.room?'Quitter la partie':'← Retour au jeu local'}</button></div></div>`}
+function nameOf(st,pid){const p=st.pl.find(x=>x[0]===pid);return p?esc(p[1]):'?'}
+function renderOnl(){
+  document.querySelector('header .opts').style.display=O.on?'none':'';
+  const el=$('onl');if(!O.on){el.style.display='none';$('localMain').style.display='';return}
+  $('localMain').style.display='none';el.style.display='block';
+  let h=`<div style="max-width:900px;margin:0 auto;padding:0 14px 30px">`+onlHeader();
+  if(O.msg)h+=`<div class="coach">${O.msg}</div>`;
+  if(O.screen==='menu'||!O.room){
+    h+=`<div class="panel"><h3>Votre prénom</h3><input id="onName" maxlength="14" value="${esc(O.name)}" placeholder="Prénom" style="font:inherit;padding:10px;border-radius:10px;border:2px solid #E0E4EF;width:100%;max-width:300px"></div>
+    <div class="panel"><h3>Créer une partie</h3><p>Vous êtes l'hôte : un QR code s'affiche, les autres le scannent avec leur téléphone. <b>Gardez cette page ouverte</b> pendant la partie.</p><button class="go" data-act="create">Créer une partie</button></div>
+    <div class="panel"><h3>Rejoindre une partie</h3><p>Scannez le QR code de l'hôte, ou entrez le code à 4 lettres.</p><input id="onCode" maxlength="4" value="${esc(O.joinCode)}" placeholder="CODE" style="font:inherit;font-size:24px;text-transform:uppercase;letter-spacing:4px;padding:8px;border-radius:10px;border:2px solid #E0E4EF;width:140px"> <button class="go" data-act="join">Rejoindre</button></div>
+    <div class="coach" style="font-size:13px">Tout le monde ouvre la même page (lien ou QR code), sans compte. Le jeu en direct n'est pas sauvegardé : si l'hôte ferme la page, la partie s'arrête.</div>`;
+  }else{
+    const st=curState();
+    if(!st||st.ph==='L')h+=renderLobby(st);
+    else if(st.ph==='P')h+=renderPick(st);
+    else if(st.ph==='R')h+=renderReveal(st);
+    else if(st.ph==='E')h+=renderEnd(st);
+  }
+  h+='</div>';el.innerHTML=h;
+}
+function renderLobby(st){
+  const ppl=lobbyPeople();let h='';
+  if(O.host){
+    const C=O.H.cfg;
+    const sel=(id,vals,cur)=>`<select data-cfg="${id}">${vals.map(v=>`<option value="${v}" ${String(v)===String(cur)?'selected':''}>${v}</option>`).join('')}</select>`;
+    h+=`<div class="panel" style="text-align:center"><h3>Scannez pour rejoindre</h3><div style="display:flex;justify-content:center;margin:8px 0">${qrSvg(onlLink())}</div><div style="font-size:14px;word-break:break-all">${esc(onlLink())}</div><div style="margin-top:8px"><button class="alt" data-act="copy">Copier le lien</button> <span id="onCopy" style="font-size:13px"></span></div><div style="font-size:13px;margin-top:6px">Code : <b style="font-size:22px;letter-spacing:3px">${esc(O.code)}</b></div></div>
+    <div class="panel"><h3>Réglages</h3><div class="opts"><label>Mode <select data-cfg="team"><option value="0" ${C.team?'':'selected'}>Classique (on pioche)</option><option value="1" ${C.team?'selected':''}>Grande équipe (4 cartes, jusqu'à 13)</option></select></label>
+    <label>Cartes en main ${C.team?'<b>4</b>':sel('hs',[3,4,5],C.hs)}</label><label>Manches ${C.team?'<b>4</b>':sel('rd',[4,6,8],C.rd)}</label><label>Ordinateur ${sel('bots',[0,1,2,3,4,5,6,7,8,9,10,11,12],C.bots)}</label></div></div>`;
+  }else{
+    h+=`<div class="panel"><h3>${hostPeer()?'Vous êtes dans la partie ✅':'Connexion à l\'hôte…'}</h3><p>Attendez que l'hôte lance la partie.</p></div>`;
+  }
+  h+=`<div class="panel"><h3>Joueurs connectés (${ppl.length})</h3>${ppl.map(p=>`<div>${p.host?'👑':'👤'} ${esc(p.name)}${p.pid===O.pid?' (vous)':''}</div>`).join('')||'<i>personne</i>'}${O.host?`<div style="margin-top:10px"><button class="go" data-act="start" ${ppl.length+O.H.cfg.bots<2?'disabled':''}>Lancer la partie</button></div>`:''}</div>`;
+  return h;
+}
+function probBox(pr,idealShown,round,total){
+  const [bg,ink]=FAMCOL[pr.fam],S=SUITS[pr.suit];
+  return `<div class="prob" style="background:${bg}"><div><div class="fam" style="color:${ink}">Manche ${round}/${total} · ${esc(pr.fam)}</div><div class="kw" style="color:${ink}">${esc(pr.k)}</div><div class="ds">${esc(pr.d)}</div></div>${idealShown?`<div class="ideal"><div class="sy" style="color:${S.ink}">${pr.suit}</div><b style="color:${S.ink}">Posture idéale : ${S.n}</b><small>Il faut ${S.d}</small></div>`:`<div class="ideal"><div class="sy">❓</div><b>Quelle posture ?</b><small>À vous de juger.</small></div>`}</div>`;
+}
+function renderPick(st){
+  const pr=PROBS[st.pi];const hd=curHands()||{};const mine=hd[O.pid]||[];
+  const iPlayed=O.mypick&&O.mypick[0]===st.r;
+  let h=probBox(pr,false,st.r,st.cfg[1]);
+  h+=`<div class="coach"><b>Choisissez la carte que vous trouvez la mieux adaptée</b> à ce problème, selon votre avis. Les cartes seront révélées quand tout le monde aura joué.</div>`;
+  h+=`<div class="panel"><b>Joueurs :</b> ${st.pl.map(p=>`<span style="display:inline-block;margin:2px 8px 2px 0">${p[5]?'✅':'⏳'} ${esc(p[1])}</span>`).join('')}</div>`;
+  if(mine.length){
+    h+=`<div class="zone mh"><div class="zt">🟧 VOTRE MAIN<small>${iPlayed?'Carte jouée. En attente des autres joueurs…':'Touchez une carte, puis « Jouer ».'}</small></div><div class="row hand">${mine.map(id=>cardHTML(cardOf(id),(O.sel===id||(iPlayed&&O.mypick[1]===id))?'sel':'')).join('')}</div></div>`;
+    if(!iPlayed&&O.sel)h+=`<div class="actions"><button class="go" data-act="play">Jouer « ${esc(KW[cardOf(O.sel).s][cardOf(O.sel).v-2])} »</button></div>`;
+  }else h+=`<div class="coach">Vous regardez la partie (vous n'avez pas de main).</div>`;
+  if(O.host)h+=`<div class="actions"><button class="alt" data-act="force">Forcer : les joueurs en retard jouent au hasard</button></div>`;
+  return h;
+}
+function renderReveal(st){
+  const pr=PROBS[st.pi],S=SUITS[st.id];
+  let h=probBox(pr,true,st.r,st.cfg[1]);
+  h+=`<div class="zone tab"><div class="zt">🟩 LE TAPIS · cartes jouées</div><div class="row">${st.rs.map(r=>{const c=cardOf(r[1]),ideal=c.s===st.id;return `<div class="pc ${st.w===r[0]?'win':'lose'}"><b>${nameOf(st,r[0])}</b>${cardHTML(c,'',`<div class="badge ${ideal?'good':'low'}">${ideal?'✔ posture idéale':'hors posture'} · ${r[2]} pts</div>`)}</div>`}).join('')}</div></div>`;
+  const rs=st.rs;let txt;
+  if(st.w){const w={p:{pick:cardOf(rs[0][1])},sc:rs[0][2],ideal:cardOf(rs[0][1]).s===st.id};const sec=rs[1]?{sc:rs[1][2]}:null;
+    txt=`<b>${nameOf(st,st.w)}</b> gagne « ${esc(pr.k)} » avec « ${esc(KW[w.p.pick.s][w.p.pick.v-2])} » (${w.sc} pts).<div style="margin-top:8px;font-size:17px;line-height:1.45">💬 ${esc(explain(w,sec,pr,S))}</div>`;
+    txt+=`<div style="margin-top:8px">🎤 <b>Le débat !</b> <b>${nameOf(st,st.w)}</b>, expliquez en 20 secondes pourquoi cette carte est la mieux adaptée. Les autres : êtes-vous d'accord, ou votre carte était-elle meilleure ? Mettez-vous d'accord avant de continuer.</div>`;
+  }else txt='Égalité parfaite : personne ne remporte ce problème.';
+  h+=`<div class="res">${txt}</div>`;
+  h+=scoreList(st);
+  if(O.host)h+=`<div class="actions"><button class="go" data-act="next">${st.r>=st.cfg[1]?'Voir le classement final':'Manche suivante'}</button></div>`;
+  else h+=`<div class="coach">Discutez avec l'équipe. L'hôte lancera la suite.</div>`;
+  return h;
+}
+function scoreList(st){
+  return `<div class="players">${st.pl.map(p=>`<div class="pl"><div class="n">${esc(p[1])}${p[0]===O.pid?' (vous)':''}</div><small>${p[3].length} problème(s) gagné(s)</small><small>${p[4]} points</small></div>`).join('')}</div>`;
+}
+function renderEnd(st){
+  const rk=[...st.pl].sort((a,b)=>b[3].length-a[3].length||b[4]-a[4]);
+  return `<div class="res"><h3>Partie terminée</h3><p style="margin:6px 0"><b>${esc(rk[0][1])}</b> gagne avec ${rk[0][3].length} problème(s) résolu(s).</p>${rk.map((p,i)=>`<div>${i+1}. <b>${esc(p[1])}</b> : ${p[3].length} problème(s) · ${p[4]} points<br><span style="font-size:13px;color:#556">${p[3].map(i=>esc(PROBS[i].k)).join(', ')||'—'}</span></div>`).join('')}</div><div class="coach">Merci d'avoir joué ! L'hôte peut créer une nouvelle partie en quittant celle-ci.</div>`;
+}
+document.addEventListener('click',e=>{
+  const a=e.target.closest('#onl [data-act]'),c=e.target.closest('#onl .card');
+  if(c&&!a){const st=curState();if(st&&st.ph==='P'&&!(O.mypick&&O.mypick[0]===st.r)){const id=c.dataset.id;if((curHands()||{})[O.pid]&&(curHands()[O.pid]).includes(id)){O.sel=O.sel===id?null:id;renderOnl()}}return}
+  if(!a)return;const act=a.dataset.act;
+  if(act==='leave'){if(O.room)leaveOnline();else{O.on=false;renderOnl()}}
+  else if(act==='create')createGame();
+  else if(act==='join')joinGame();
+  else if(act==='start')startOnlineGame();
+  else if(act==='next'){O.H.ph==='R'&&hostStartRound()}
+  else if(act==='force')hostForce();
+  else if(act==='play'){const st=curState();if(!st||!O.sel)return;O.mypick=[st.r,O.sel];pub();if(O.host)hostCheck();renderOnl()}
+  else if(act==='copy'){const t=onlLink();let ok=false;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{ok=true}).catch(()=>{const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{ok=document.execCommand('copy')}catch(x){}document.body.removeChild(ta)}).finally(()=>{const s=$('onCopy');if(s)s.textContent=ok?'Lien copié ✔':'Copiez le lien affiché ci-dessus.'})}
+});
+document.addEventListener('change',e=>{
+  const s=e.target.closest('#onl [data-cfg]');if(!s||!O.H)return;const k=s.dataset.cfg,C=O.H.cfg,v=s.value;
+  if(k==='team'){C.team=v==='1';if(C.team){C.hs=4;C.rd=4;C.bots=0}}else C[k]=+v;
+  O.H.st.cfg=[C.hs,C.rd];pub();renderOnl();
+});
+document.addEventListener('input',e=>{if(e.target.id==='onCode')O.joinCode=e.target.value});
+function openOnline(code){O.on=true;O.screen='menu';if(code){O.joinCode=code}renderOnl()}
+$('goOnline').onclick=()=>openOnline();
+const mh=location.hash.match(/^#g-([A-Za-z0-9]{4})$/);if(mh)openOnline(mh[1].toUpperCase());
+
+</script>
+</body>
+</html>
